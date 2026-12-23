@@ -77,6 +77,11 @@ section("Boards set by hand, and saves", () => {
   eq("what's wrong", ["b".repeat(13) + ".".repeat(51), "b" + ".".repeat(63), board("a1 b2", "h8 a8").b, G.initialState().b].map(G.problemWith), ["many", "none", "over", ""]);
 });
 
+section("Boards set up by hand", () => {
+  const b = "bw....wbww....ww................................w..........ww...";
+  eq("a side with no move has lost", [G.problemWith(b), G.stateFor(b, 1).w, G.stateFor(b, 2).w, G.stateFor(b).w], ["", "w", "", ""]);
+});
+
 /* ---------- MinnieMax on its own: the app's search, with no page ---------- */
 const MinnieMax = require("minnie-max");
 const timer = global.setTimeout;

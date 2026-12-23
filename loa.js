@@ -176,9 +176,15 @@
     return isJoined(b, "b") || isJoined(b, "w") ? "over" : "";
   }
 
+  /** The game for a board set up by hand. With `player` to go, a side with no move has lost. */
+  function stateFor(b, player) {
+    const state = { b, w: "" };
+    return player && !allMoves(state, player).length ? { b, w: symbolOf(other(player)) } : state;
+  }
+
   const api = {
     WIN, WEIGHTS, NAMES, LINES, NEIGHBORS, other, symbolOf, initialState, isOver, countLines, allMoves, sameMove, isLegal, after, groupsOf, isJoined, winnerOf, getNextState, worth, getStateScore,
-    getMoves, outcome, lastMove, isValid, problemWith, stateFor: (b) => ({ b, w: "" }),
+    getMoves, outcome, lastMove, isValid, problemWith, stateFor,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.LinesOfAction = api;

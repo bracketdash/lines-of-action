@@ -19,6 +19,11 @@ const current = (minnie) => {
 /** What the board shows: the game, or the board being edited. */
 const shown = (minnie) => (minnie.editing ? { state: L.stateFor(minnie.editing.state.b), player: minnie.editing.player } : current(minnie));
 
+/** Is the board being edited still the way it was? Then Done just goes back to the game, even one that's over. */
+const asItWas = (minnie) => JSON.stringify(minnie.editing.state) === JSON.stringify(current(minnie).state);
+/** Is this one of the steps already played? MinnieMax asks for its moves to count how often a position has come up, so it needs all of them. */
+const isPast = (minnie, state) => minnie.history.some((step, i) => step.state === state && i < minnie.history.length - 1);
+
 const nameOf = (i) => `${"abcdefgh"[i & 7]}${8 - (i >> 3)}`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -83,7 +88,7 @@ function render(minnie) {
   turnEl.textContent = `${L.NAMES[L.symbolOf(L.other(player))]}'s turn instead`;
   turnEl.disabled = aiTurn || over;
   editEl.textContent = editing ? "Done" : "Edit board";
-  editEl.disabled = editing ? !!L.problemWith(state.b) : aiTurn;
+  editEl.disabled = editing ? !asItWas(minnie) && !!L.problemWith(state.b) : aiTurn;
   editEl.classList.toggle("ps-btn--primary", editing);
   clearEl.hidden = !editing;
   keys.keep();
@@ -92,7 +97,7 @@ function render(minnie) {
 function hintText(minnie, state, player, { over, drawn, aiTurn }) {
   const me = L.NAMES[L.symbolOf(player)], them = L.NAMES[L.symbolOf(L.other(player))];
   if (minnie.editing) {
-    const wrong = L.problemWith(state.b);
+    const wrong = !asItWas(minnie) && L.problemWith(state.b);
     if (wrong === "many") return "Each side has at most 12 pieces.";
     if (wrong === "none") return "Each side needs at least one piece.";
     if (wrong === "over") return "One side is all in one group, so that game would be over.";
@@ -107,7 +112,7 @@ function hintText(minnie, state, player, { over, drawn, aiTurn }) {
   const { move, depth } = scores[0], what = `${nameOf(move.from)} to ${nameOf(move.to)}${state.b[move.to] === "." ? "" : ", taking a piece"}`;
   // MinnieMax isn't shown every move, so a win further off than this one is only likely.
   const { outcome, moves } = MinnieMax.readScore(scores[0], L.WIN), mine = Math.ceil(moves / 2);
-  if (outcome === "win") return mine === 1 ? `Best move: ${what}. That wins!` : `Best move: ${what}. ${me} should win in ${mine} moves.`;
+  if (outcome === "win") return moves === 1 ? `Best move: ${what}. That wins!` : `Best move: ${what}. ${me} should win ${mine === 1 ? "from here" : `in ${mine} moves`}.`;
   if (outcome === "lose") return `Best try: ${what}. ${them} should win from here.`;
   return `Best move, looking ${plural(depth, "move")} ahead: ${what}.`;
 }
@@ -204,8 +209,9 @@ function tap(minnie, i) {
 
 /** Keep the edited board as a new step, so Undo brings back the old one. */
 function stopEditing(minnie) {
-  const { b } = minnie.editing.state;
-  if (!L.problemWith(b)) minnie.stopEditing(L.stateFor(b));
+  const { state: { b }, player } = minnie.editing;
+  if (!L.problemWith(b)) minnie.stopEditing(L.stateFor(b, player));
+  else if (asItWas(minnie)) minnie.cancelEditing();
 }
 
 buildBoard();
@@ -215,7 +221,7 @@ new MinnieMax({
   el: document.querySelector(".minniemax"),
   localStorageKey: STORAGE_KEY,
   initialState: L.initialState(),
-  getMoves: ({ state, player }) => L.getMoves(state, player),
+  getMoves: ({ minnie, state, player }) => (isPast(minnie, state) ? L.allMoves : L.getMoves)(state, player),
   getNextState: ({ state, player, move }) => L.getNextState(state, player, move),
   getStateScore: ({ state, player, movesRemaining }) => L.getStateScore(state, player, movesRemaining),
   isGameOver: ({ state }) => L.isOver(state),
