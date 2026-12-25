@@ -1,4 +1,4 @@
-# Lines of Action Helper
+# Lines of Action
 
 1. Go here: https://bracketdash.github.io/lines-of-action/
 2. See the best move: a ringed piece, and a ringed spot where it should go (a faint piece, or an enemy one to take).
